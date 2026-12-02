@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elden Ring of Text</title>
+  <meta name="description" content="A text-based RPG written in Python, playable in your browser.">
+  <!-- Must load first: makes the page cross-origin isolated so the game can block on input(). -->
+  <script src="coi-serviceworker.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; }
+    #terminal { position: absolute; inset: 0; padding: 8px; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div id="terminal"></div>
+  <noscript style="color: #ccc; font-family: monospace;">This game needs JavaScript to run.</noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+  <script>
+    // The widest ASCII art in images.py is ~128 columns, so shrink the font until it fits.
+    const ART_COLUMNS = 130;
+    const pickFontSize = () => Math.max(8, Math.min(16, Math.floor(window.innerWidth / (ART_COLUMNS * 0.62))));
+
+    const term = new Terminal({
+      convertEol: true,
+      cursorBlink: true,
+      scrollback: 5000,
+      fontSize: pickFontSize(),
+      fontFamily: 'Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace',
+      theme: { background: "#000000" },
+    });
+    const fit = new FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.open(document.getElementById("terminal"));
+    fit.fit();
+    term.focus();
+    window.addEventListener("resize", () => {
+      term.options.fontSize = pickFontSize();
+      fit.fit();
+    });
+
+    // Called with the typed line when the player presses Enter, or null while nothing is waiting.
+    let onEnter = null;
+    let line = "";
+
+    term.onData((data) => {
+      if (!onEnter || data.startsWith("\x1b")) return;
+      for (const ch of data) {
+        if (ch === "\r") {
+          term.write("\r\n");
+          const submit = onEnter;
+          onEnter = null;
+          submit(line);
+          line = "";
+          return;
+        }
+        if (ch === "\x7f" || ch === "\b") {
+          if (line) {
+            line = line.slice(0, -1);
+            term.write("\b \b");
+          }
+        } else if (ch >= " ") {
+          line += ch;
+          term.write(ch);
+        }
+      }
+    });
+
+    function start() {
+      // Layout matches web/worker.js: four Int32 control slots, then the input line bytes.
+      const shared = new SharedArrayBuffer(16 + 4096);
+      const ctl = new Int32Array(shared, 0, 4);
+      const inputBytes = new Uint8Array(shared, 16);
+      const sendLine = (text) => {
+        const bytes = new TextEncoder().encode(text).slice(0, inputBytes.length);
+        inputBytes.set(bytes);
+        Atomics.store(ctl, 1, bytes.length);
+        Atomics.store(ctl, 0, 1);
+        Atomics.notify(ctl, 0);
+      };
+
+      term.write("Loading Python in your browser (the first visit downloads ~10 MB)...\r\n");
+      const worker = new Worker("web/worker.js");
+      worker.onmessage = ({ data }) => {
+        switch (data.type) {
+          case "ready":
+            term.reset();
+            break;
+          case "out":
+            term.write(data.text);
+            break;
+          case "err":
+            term.write("\x1b[31m" + data.text + "\x1b[39m");
+            break;
+          case "input":
+            onEnter = sendLine;
+            break;
+          case "crash":
+            term.write("\r\n\x1b[31mThe game crashed: " + data.text + "\x1b[39m\r\n");
+          // fall through
+          case "exit":
+            term.write("\r\n\x1b[33mThanks for playing! Press Enter to start a new game.\x1b[39m");
+            onEnter = () => location.reload();
+            break;
+        }
+      };
+      worker.postMessage(shared);
+    }
+
+    if (window.crossOriginIsolated) {
+      start();
+    } else {
+      // coi-serviceworker reloads the page once it's installed; this only shows if that fails.
+      term.write("Getting things ready... if the game hasn't started in a few seconds, refresh the page.\r\n");
+      term.write("(Private/incognito windows can block this. A normal window works best.)\r\n");
+    }
+  </script>
+</body>
+</html>
