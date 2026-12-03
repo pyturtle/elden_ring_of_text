@@ -66,22 +66,25 @@ def m_spitfire(lv):
     return (enemy)
 ###########################################
 #level func
+#enemies are built from your level, so each level has to give more than the enemies gain
+level_hp_gain = 25 #was 10
+level_dmg_gain = 8 #was 5
 def level_up(xp,dmg,base_hp,armour_hp,xp_base,lv,armour_lv,hp):
     while xp >= xp_base:
         print("You leveled up!!!!!")
-        slow_print("You gained 10 more base hp",0.01,1,clear = False)
-        slow_print("You gained 5 more atk dmg\n",0.01,1,clear = False)
-        xp -= xp_base 
+        slow_print("You gained "+str(level_hp_gain)+" more base hp",0.01,1,clear = False)
+        slow_print("You gained "+str(level_dmg_gain)+" more atk dmg\n",0.01,1,clear = False)
+        xp -= xp_base
         xp_base = xp_base + 15
-        dmg += 5
+        dmg += level_dmg_gain
         lv += 1
         if armour_hp != 0:
-            base_hp = base_hp + 10 - armour_hp
+            base_hp = base_hp + level_hp_gain - armour_hp
             armour_hp = int((base_hp/5)*armour_lv)
             base_hp = base_hp + armour_hp
         else:
-            base_hp += 10
-        hp += 10
+            base_hp += level_hp_gain
+        hp += level_hp_gain
         if lv == 3:
             slow_print(colorama.Fore.BLUE+"You gained a new ability! you now have healing magic. \nThis uses 1 mana pot but gets you to full hp\n",0.06,delay=3,clear = False)
         if lv == 6:
@@ -123,6 +126,7 @@ while True:
     day = 0 #default is 0
     distance = 0 #default is 0  testing = 165,240
     rations = 3 #default is 3
+    deadline = 16 #was 20, but sleeping every night only takes 20 days
     dead = False
     legit = 0
 #Lore section
@@ -142,11 +146,11 @@ while True:
         
         print(images.king)
         
-        slow_print("The king has tasked you with retrieving a golden chalice which can cure the sickness.\nHe demands you be swift(20days) as his family is sick!",0.06)
+        slow_print("The king has tasked you with retrieving a golden chalice which can cure the sickness.\nHe demands you be swift("+str(deadline)+" days) as his family is sick!",0.06)
         
         print(images.mountains)
         
-        slow_print("located In the Highlands, you deduct that this journey may take up to 25 days",0.06)
+        slow_print("located In the Highlands, you deduct that this journey may take up to 20 days",0.06)
     
         slow_print("The king has granted you 3 rations of food \n50 gold shekels, \n5 arrows, \nand 3 items you can choose to take along with you.",0.06,5)
     print(kings_offer)
@@ -246,7 +250,7 @@ while True:
         boss_killed = True
         xp = 560
         gold = 420
-        day = 10
+        day = 8
         legit = 1
         distance = 165
     world_three = validate(["yes","no","y","n"],"Do you want a start in the third stage? \n")
@@ -256,7 +260,7 @@ while True:
         boss_killed = True
         xp = 1360
         gold = 700
-        day = 17
+        day = 14
         legit = 1
         distance = 255 #255,270,285
 
@@ -1149,9 +1153,9 @@ while True:
                 print(images.you_won)
                 slow_print("You take the chalice and celebrate",0.07,3)
                 boss_killed = True
-                if day > 20:
+                if day > deadline:
                     slow_print("How ever this celebration is short lived",0.07,3,clear=False)
-                    slow_print("As you remember the kings words. \"My family is sick they will die in 20 days\"\n",0.07,3,clear=False)
+                    slow_print("As you remember the kings words. \"My family is sick they will die in "+str(deadline)+" days\"\n",0.07,3,clear=False)
                     print("You took",day,"days")
                     print(images.spoils)
                     slow_print("You'll be executed if you head back home so you decide to live a life of adventure taking the spoils for yorself",0.07,3,clear=False)

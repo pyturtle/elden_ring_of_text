@@ -225,7 +225,7 @@ def sword_attack(enemy,dmg,critrate,inventory):
         print("You end up hitting a crit dealing",dmg//2*5,"dmg!!")
         print(images.crit)
         enemy.hp -= dmg//2*5
-        critrate = inventory.count("lucky coins")*2
+        critrate = inventory.count("lucky coin")
         print("Critrate:",critrate*10,"%")
     elif get_rand == 10:
         print("You missed the enemy critrate increased by 20%")
@@ -240,11 +240,14 @@ def sword_attack(enemy,dmg,critrate,inventory):
 
 
 #bow attack
-def bow_attack(enemy,dmg,arrows,lv):
+def bow_attack(enemy,dmg,arrows,lv,inventory):
     print(images.archery)
-    get_rand = 4
+    #the first shot always hits, after that each shot has hit_chance% to hit
+    hit_chance = 50
     if lv >= 9:
-        get_rand = 3
+        hit_chance = 35 # was 8 in 23, but you can miss twice
+    hit_chance = min(90,hit_chance + inventory.count("lucky coin")*5) # each lucky coin is +5%
+    hit = True
     i = 0
     total_dmg = 0
     missed = 0
@@ -255,7 +258,7 @@ def bow_attack(enemy,dmg,arrows,lv):
     while arrows !=0 and enemy.hp > 0:
         i += 1
         if lv >= 9:
-            if get_rand <= 8:
+            if hit:
                 print("\nShot number", i ,"hit!")
                 print(images.hit)
                 enemy.hp -= dmg
@@ -273,7 +276,7 @@ def bow_attack(enemy,dmg,arrows,lv):
                 print(images.miss)
                 print("You did a total of",total_dmg,"dmg")
                 return arrows
-        elif get_rand > 3:
+        elif hit:
             print("\nShot number", i ,"hit!")
             print(images.hit)
             enemy.hp -= dmg
@@ -281,17 +284,14 @@ def bow_attack(enemy,dmg,arrows,lv):
             print(enemy.name,"took",dmg,"dmg")
             arrows -= 1
             sleep(1)
-        elif get_rand <= 3:
+        else:
             arrows-=1
             missed +=1
             print("\nShot missed!")
             print(images.miss)
             print("You did a total of",total_dmg,"dmg")
             return arrows
-        if lv >= 9:
-            get_rand = rand.randint(1,23) #default 1,5
-        else:
-            get_rand = rand.randint(1,6)
+        hit = rand.randint(1,100) <= hit_chance
     if arrows == 0: 
         print("You ran out of arrows")
         print("You did a total of",total_dmg,"dmg")
@@ -584,7 +584,7 @@ def fight(enemy,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,in
     ability_usage = True
     ability_usage2 = True
     ability_usage3 = True
-    critrate = inventory.count("lucky coin")*2
+    critrate = inventory.count("lucky coin") # each lucky coin is +10% base crit rate
     passive = False
     passive2 = False
     passive3 = False
@@ -662,7 +662,7 @@ def fight(enemy,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,in
             print ("Possible actions:",attacks)
             action = validate(attacks, "What weapon do you want to use: ")
             if action in ["bow","b"]:
-                arrows = bow_attack(enemy,dmg,arrows,lv)
+                arrows = bow_attack(enemy,dmg,arrows,lv,inventory)
             elif action in ["sword","s"]:
                 critrate = sword_attack(enemy,dmg,critrate,inventory)
             elif action in ["magic","m"]:
@@ -720,7 +720,7 @@ def fight(enemy,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,in
                 burn_total += amount
             else:
                 print("The enemy is no longer burning. The burning did a total of",burn_total,"dmg\n\n")
-                burn == False
+                burn = False
                 burn_total = 0
             if enemy.hp <= 0: break
 

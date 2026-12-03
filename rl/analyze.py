@@ -63,7 +63,8 @@ def summarise(games, label):
             by_enemy[enemy] += c
     sleeps = sum((g["sleep"] for g in games), collections.Counter())
     s = dict(
-        label=label, games=n,
+        label=label, games=n, on_time=f"{per_game(lambda g: g.get('on_time', False)):.0%}",
+        final_day=round(per_game(lambda g: g.get("day", 0)), 1),
         loadouts=collections.Counter(" + ".join(sorted(g["picks"])) for g in games).most_common(4),
         buys_per_game={k: round(per_game(lambda g: g["buys"][k]), 2) for k in
                        ("rations", "healing pots", "mana pots", "arrows", "lucky coin", "totem of undying")},

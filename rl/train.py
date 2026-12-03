@@ -46,6 +46,7 @@ def evaluate(model, env, episodes, seed):
                 ends.append(info["episode_end"])
     reach = lambda d: float(np.mean([e["outcome"] == "win" or e["best_distance"] >= d for e in ends]))
     return dict(win_rate=float(np.mean([e["outcome"] == "win" for e in ends])),
+                on_time_rate=float(np.mean([e.get("on_time", False) for e in ends])),
                 reach_caverns=reach(165), reach_highlands=reach(255), reach_dragon=reach(285),
                 mean_distance=float(np.mean([e["best_distance"] for e in ends])), games=len(ends))
 
@@ -85,7 +86,7 @@ class Progress(BaseCallback):
             f.write(json.dumps(stats) + "\n")
         print(json.dumps(stats), flush=True)
         self.model.save(os.path.join(self.out_dir, "latest"))
-        score = (stats["win_rate"], stats["mean_distance"])
+        score = (stats["on_time_rate"], stats["win_rate"], stats["mean_distance"])
         if self.best is None or score > self.best:
             self.best = score
             self.model.save(os.path.join(self.out_dir, "best"))

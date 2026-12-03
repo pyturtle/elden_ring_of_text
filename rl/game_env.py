@@ -20,7 +20,8 @@ FINAL_DISTANCE = 285
 START_DISTANCE = {"full": 0, "stage2": 165, "stage3": 255}
 
 # Reward: winning (+1) always beats any amount of shaping (~0.68 max), and nothing rewards stalling.
-REWARD = dict(win=1.0, death=-1.0, per_15km=0.02, boss=0.15)
+# Killing the dragon after the deadline is the lesser ending, so it earns less than an on-time win.
+REWARD = dict(win=1.0, late_win=0.5, death=-1.0, per_15km=0.02, boss=0.15)
 BOSS_MILESTONES = (165, 255)  # distance only reaches these once the leader / minotaur is dead
 
 FIGHT = ["sword", "bow", "magic", "potion", "magic heal"]
@@ -125,7 +126,7 @@ def _observe(kind, fr):
     obs += [
         hp / base_hp, base_hp / 400, st["lv"] / 20, st["xp"] / max(1, st["xp_base"]), st["gold"] / 500,
         st["rations"] / 10, st["healing_pots"] / 10, st["mana_pots"] / 10, st["arrows"] / 30, st["armour_lv"] / 5,
-        distance / FINAL_DISTANCE, st["day"] / 20, dmg / 100,
+        distance / FINAL_DISTANCE, st["day"] / st.get("deadline", 20), dmg / 100,
         dmg / max(1, fight["dmg_base"]) if fight else 1.0, (fight["critrate"] / 10) if fight else 0.0,
         inventory.count("lucky coin") / 3, float("totem of undying" in inventory),
         float("Golden Skull" in inventory), float("Bull horn" in inventory),
@@ -216,7 +217,8 @@ class _Game:
 
     def _end(self, outcome):
         main = _frames()["main"]
-        self.to_agent.put(("end", dict(outcome=outcome, distance=main["distance"], day=main["day"], lv=main["lv"])))
+        self.to_agent.put(("end", dict(outcome=outcome, distance=main["distance"], day=main["day"], lv=main["lv"],
+                                       on_time=outcome == "win" and main["day"] <= main.get("deadline", 20))))
         return "n"
 
     def input(self, prompt):
@@ -314,7 +316,10 @@ class EldenRingOfTextEnv(gym.Env):
             return obs, self._progress(msg[3]["distance"]), False, truncated, info
         end = msg[1]
         reward = self._progress(end.get("distance", 0))
-        reward += {"win": REWARD["win"], "dead": REWARD["death"]}.get(end["outcome"], 0.0)
+        if end["outcome"] == "win":
+            reward += REWARD["win"] if end["on_time"] else REWARD["late_win"]
+        elif end["outcome"] == "dead":
+            reward += REWARD["death"]
         end = dict(end, start=self.start, decisions=self.decisions, best_distance=self.best_distance)
         if self.record:
             end.update(seed=self.game.seed, answers=self.game.answers)

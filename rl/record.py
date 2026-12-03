@@ -83,7 +83,7 @@ def main():
                 end = info["episode_end"]
                 break
         ends.append({k: v for k, v in end.items() if k != "answers"})
-        if end["outcome"] == "win" and best_win is None:
+        if end["outcome"] == "win" and (best_win is None or end["on_time"] and not best_win["on_time"]):
             best_win = end
         elif end["outcome"] != "win" and (best_loss is None or end["best_distance"] > best_loss["best_distance"]):
             best_loss = end
@@ -91,6 +91,7 @@ def main():
     wins = sum(e["outcome"] == "win" for e in ends)
     reach = lambda d: sum(e["outcome"] == "win" or e["best_distance"] >= d for e in ends) / len(ends)
     summary = dict(name=args.name, kit=args.kit, games=len(ends), win_rate=wins / len(ends),
+                   on_time_rate=sum(e.get("on_time", False) for e in ends) / len(ends),
                    reach_caverns=reach(165), reach_highlands=reach(255), reach_dragon=reach(285))
     print(json.dumps(summary))
     with open(os.path.join(HERE, "models", args.name, "decisions.json"), "w") as f:
