@@ -11,10 +11,16 @@
   <style>
     html, body { margin: 0; height: 100%; background: #000; }
     #terminal { position: absolute; inset: 0; padding: 8px; box-sizing: border-box; }
+    #replay-badge {
+      position: fixed; top: 8px; right: 16px; z-index: 10; pointer-events: none;
+      padding: 4px 10px; border: 1px solid #555; border-radius: 4px; background: rgba(0, 0, 0, 0.8);
+      color: #e5c07b; font: 12px Menlo, Consolas, monospace;
+    }
   </style>
 </head>
 <body>
   <div id="terminal"></div>
+  <div id="replay-badge" hidden></div>
   <noscript style="color: #ccc; font-family: monospace;">This game needs JavaScript to run.</noscript>
 
   <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
@@ -69,11 +75,33 @@
       }
     });
 
+    // ?replay=<name> plays back a recorded AI game from replays/<name>.json instead of taking input.
+    const replay = new URLSearchParams(location.search).get("replay");
+    const REPLAY_SPEEDS = [0.5, 1, 2, 4, 8, 16];
+
     function start() {
       // Layout matches web/worker.js: four Int32 control slots, then the input line bytes.
       const shared = new SharedArrayBuffer(16 + 4096);
       const ctl = new Int32Array(shared, 0, 4);
       const inputBytes = new Uint8Array(shared, 16);
+      Atomics.store(ctl, 3, 100);
+      if (replay) {
+        const badge = document.getElementById("replay-badge");
+        let speed = 2;
+        const setSpeed = (s) => {
+          speed = s;
+          Atomics.store(ctl, 3, s * 100);
+          badge.textContent = `AI replay · ${s}× speed · press + / − to change`;
+        };
+        setSpeed(speed);
+        badge.hidden = false;
+        // Capture phase: xterm stops keydown events from reaching window once the terminal has focus.
+        window.addEventListener("keydown", (event) => {
+          const i = REPLAY_SPEEDS.indexOf(speed);
+          if ((event.key === "+" || event.key === "=") && i < REPLAY_SPEEDS.length - 1) setSpeed(REPLAY_SPEEDS[i + 1]);
+          if ((event.key === "-" || event.key === "_") && i > 0) setSpeed(REPLAY_SPEEDS[i - 1]);
+        }, true);
+      }
       const sendLine = (text) => {
         const bytes = new TextEncoder().encode(text).slice(0, inputBytes.length);
         inputBytes.set(bytes);
@@ -107,7 +135,7 @@
             break;
         }
       };
-      worker.postMessage(shared);
+      worker.postMessage({ shared, replay: replay && /^[\w-]+$/.test(replay) ? replay : "" });
     }
 
     if (window.crossOriginIsolated) {

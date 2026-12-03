@@ -5,7 +5,7 @@ import os
 import random as rand
 from time import sleep 
 
-cls = lambda: os.system('cls')
+cls = lambda: os.system('cls' if os.name == 'nt' else 'clear')
 
 #prints words in a way that makes user interested
 def slow_print(words,speed,delay=1,clear=True,audio = True):

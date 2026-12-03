@@ -1,0 +1,5 @@
+gymnasium==1.0.0
+stable-baselines3==2.4.1
+sb3-contrib==2.4.0
+torch==2.5.1
+tensorboard==2.18.0

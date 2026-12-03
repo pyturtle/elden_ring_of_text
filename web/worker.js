@@ -25,7 +25,7 @@ def init(*args, **kwargs):
 
 const BOOT = `
 import builtins, os, runpy, sys, time
-from terminal import read_line, sleep_ms
+from terminal import read_line, sleep_ms, replay_json
 
 def _input(prompt=""):
     sys.stdout.write(str(prompt))
@@ -44,6 +44,24 @@ def _system(command):
         return 0
     return 1
 
+if replay_json:
+    # Watching a recorded game: same seed + same typed answers = the exact same playthrough.
+    import json, random
+    replay = json.loads(replay_json)
+    random.seed(replay["seed"])
+    answers = iter(replay["answers"])
+
+    def _input(prompt=""):
+        sys.stdout.write(str(prompt))
+        _sleep(0.6)
+        answer = next(answers)
+        for ch in answer:
+            sys.stdout.write(ch)
+            _sleep(0.08)
+        sys.stdout.write("\\n")
+        _sleep(0.3)
+        return answer
+
 builtins.input = _input
 builtins.exit = sys.exit
 time.sleep = _sleep
@@ -54,7 +72,7 @@ runpy.run_path("/game/main.py", run_name="__main__")
 `;
 
 // Shared with the page: ctl[0] = input ready flag, ctl[1] = input length,
-// ctl[2] = always 0 (something to wait on for sleep). Input bytes follow.
+// ctl[2] = always 0 (something to wait on for sleep), ctl[3] = game speed in percent. Input bytes follow.
 let ctl;
 let inputBytes;
 
@@ -66,7 +84,7 @@ function readLine() {
 }
 
 function sleepMs(ms) {
-  Atomics.wait(ctl, 2, 0, Math.max(0, ms));
+  Atomics.wait(ctl, 2, 0, Math.max(0, ms) * 100 / (Atomics.load(ctl, 3) || 100));
 }
 
 function streamTo(type) {
@@ -77,7 +95,13 @@ function streamTo(type) {
   };
 }
 
-async function run() {
+async function run(replayName) {
+  let replayJson = "";
+  if (replayName) {
+    const response = await fetch(`../replays/${replayName}.json`, { cache: "no-cache" });
+    if (!response.ok) throw new Error(`Couldn't load replay "${replayName}" (HTTP ${response.status})`);
+    replayJson = await response.text();
+  }
   const pyodide = await loadPyodide();
   pyodide.setStdout({ write: streamTo("out"), isatty: true });
   pyodide.setStderr({ write: streamTo("err"), isatty: true });
@@ -89,7 +113,7 @@ async function run() {
     pyodide.FS.writeFile("/game/" + name, await response.text());
   }
   pyodide.FS.writeFile("/game/colorama.py", COLORAMA);
-  pyodide.registerJsModule("terminal", { read_line: readLine, sleep_ms: sleepMs });
+  pyodide.registerJsModule("terminal", { read_line: readLine, sleep_ms: sleepMs, replay_json: replayJson });
 
   postMessage({ type: "ready" });
   try {
@@ -102,7 +126,8 @@ async function run() {
 }
 
 onmessage = (event) => {
-  ctl = new Int32Array(event.data, 0, 4);
-  inputBytes = new Uint8Array(event.data, 16);
-  run().catch((err) => postMessage({ type: "crash", text: String(err) }));
+  const { shared, replay } = event.data;
+  ctl = new Int32Array(shared, 0, 4);
+  inputBytes = new Uint8Array(shared, 16);
+  run(replay).catch((err) => postMessage({ type: "crash", text: String(err) }));
 };

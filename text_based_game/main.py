@@ -21,7 +21,7 @@ from functions import swarm_ability,blind_ability,fire_ability,dive_ability,claw
 import time
 
 
-cls = lambda: os.system('cls')
+cls = lambda: os.system('cls' if os.name == 'nt' else 'clear')
 
 #No forks all written from scratch
 
@@ -496,13 +496,16 @@ while True:
                 healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,dead = fight(thief,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,inventory,lv,images.thief_attack,ability = bleed_ability, ability2 = charge_ability)
                 if dead == True:
                     slow_print("You were unable to kill the thief...",0.08)
-                    stolen = rand.choice(inventory)
-                    inventory.remove(stolen)
-                    slow_print("The thief took your" + stolen,0.08)
+                    stolen = rand.choice(inventory) if inventory else None
+                    if stolen:
+                        inventory.remove(stolen)
+                        slow_print("The thief took your " + stolen,0.08)
+                    else:
+                        slow_print("The thief found nothing worth taking",0.08)
                     dead = False
                     hp = base_hp//3*2
                 xp,dmg,base_hp,armour_hp,xp_base,lv,hp=level_up(xp,dmg,base_hp,armour_hp,xp_base,lv,armour_lv,hp)
-                
+
             hp += base_hp//5
             if hp > base_hp: hp = base_hp
                     
@@ -861,9 +864,12 @@ while True:
                     healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,dead = fight(ghoul,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,inventory,lv,images.ghoul_attack,ability2 = poison_ability, ability3 = blind_ability)
                     if dead == True:
                         slow_print("You were unable to kill the ghoul...",0.08)
-                        stolen = rand.choice(inventory)
-                        inventory.remove(stolen)
-                        slow_print("The ghoul took your" + stolen,0.08)
+                        stolen = rand.choice(inventory) if inventory else None
+                        if stolen:
+                            inventory.remove(stolen)
+                            slow_print("The ghoul took your " + stolen,0.08)
+                        else:
+                            slow_print("The ghoul found nothing worth taking",0.08)
                         dead = False
                         hp = base_hp//3*2
                     xp,dmg,base_hp,armour_hp,xp_base,lv,hp=level_up(xp,dmg,base_hp,armour_hp,xp_base,lv,armour_lv,hp)
@@ -1225,9 +1231,12 @@ while True:
                     healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,dead = fight(ghoul,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,inventory,lv,images.ghoul_attack,ability2 = poison_ability, ability3 = blind_ability)
                     if dead == True:
                         slow_print("You were unable to kill the ghoul...",0.08)
-                        stolen = rand.choice(inventory)
-                        inventory.remove(stolen)
-                        slow_print("The ghoul took your" + stolen,0.08)
+                        stolen = rand.choice(inventory) if inventory else None
+                        if stolen:
+                            inventory.remove(stolen)
+                            slow_print("The ghoul took your " + stolen,0.08)
+                        else:
+                            slow_print("The ghoul found nothing worth taking",0.08)
                         dead = False
                         hp = base_hp//3*2
                 if theft == 2:
@@ -1241,9 +1250,12 @@ while True:
                     healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,dead = fight(thief,healing_pots,arrows,mana_pots,critrate,hp,base_hp,dmg,xp,gold,inventory,lv,images.thief_attack,ability = bleed_ability, ability2 = charge_ability)
                     if dead == True:
                         slow_print("You were unable to kill the thief...",0.08)
-                        stolen = rand.choice(inventory)
-                        inventory.remove(stolen)
-                        slow_print("The thief took your" + stolen,0.08)
+                        stolen = rand.choice(inventory) if inventory else None
+                        if stolen:
+                            inventory.remove(stolen)
+                            slow_print("The thief took your " + stolen,0.08)
+                        else:
+                            slow_print("The thief found nothing worth taking",0.08)
                         dead = False
                         hp = base_hp//3*2
                 xp,dmg,base_hp,armour_hp,xp_base,lv,hp=level_up(xp,dmg,base_hp,armour_hp,xp_base,lv,armour_lv,hp)
